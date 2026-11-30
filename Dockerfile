@@ -22,3 +22,7 @@ RUN bundle install
 COPY . /var/task
 COPY .bundle/config /var/task/.bundle/config
 RUN bundle install
+
+RUN dnf -y remove \
+      gcc-c++ gcc make gcc-plugin-annobin annobin-plugin-gcc glibc-devel libxcrypt-devel kernel6.18-headers && \
+    dnf clean all
