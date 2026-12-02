@@ -91,6 +91,15 @@ module UC3Query
           disabled: storage_mgt_disabled?
         }
         row['actions'] << {
+          value: "Get Ingest Checkm Presign (v#{row['version_number']})",
+          href: "/ops/storage/ingest-checkm?node_number=#{row['node_number']}" \
+                "&ark=#{row['ark']}&version_number=#{row['version_number']}&presign=true",
+          cssclass: 'button',
+          title: 'Download an *ingest manifest checkm* representation of an object on a specific storage node. ' \
+                 'This file could be utilized to re-ingest an object under a new ark.',
+          disabled: storage_mgt_disabled?
+        }
+        row['actions'] << {
           value: 'Get Storage Manifest Yaml',
           href: "/ops/storage/manifest-yaml?node_number=#{row['node_number']}&ark=#{row['ark']}",
           cssclass: 'button',

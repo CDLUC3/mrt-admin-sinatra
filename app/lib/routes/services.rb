@@ -506,6 +506,7 @@ module Sinatra
         nodenum = request.params.fetch('node_number', '')
         ark = request.params.fetch('ark', '')
         ver = request.params.fetch('version_number', '')
+        presign = request.params.fetch('presign', 'false')
 
         if nodenum.empty? || ark.empty? || ver.empty?
           return adminui_show_none(
@@ -513,7 +514,7 @@ module Sinatra
           )
         end
 
-        url = "#{store_host}/ingestlink/#{nodenum}/#{CGI.escape(ark)}/#{ver}?presign=true"
+        url = "#{store_host}/ingestlink/#{nodenum}/#{CGI.escape(ark)}/#{ver}?presign=#{presign}"
         get_url(url, ctype: :text)
       end
 
