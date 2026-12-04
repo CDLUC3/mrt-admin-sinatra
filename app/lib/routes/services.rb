@@ -508,10 +508,19 @@ module Sinatra
         ver = request.params.fetch('version_number', '')
         presign = request.params.fetch('presign', 'false')
 
-        if nodenum.empty? || ark.empty? || ver.empty?
+        if ark.empty?
           return adminui_show_none(
             AdminUI::Context.new(request.path, request.params, show_formats: false)
           )
+        end
+
+        if nodenum.empty? || ver.empty?
+          urlparams = {}
+          urlparams['ark'] = ark
+          UC3Query::QueryClient.client.run_query('/queries/misc/primary_node', urlparams).each do |row|
+            nodenum = row['nodenum'].to_s
+            ver = row['version_number'].to_s
+          end
         end
 
         url = "#{store_host}/ingestlink/#{nodenum}/#{CGI.escape(ark)}/#{ver}?presign=#{presign}"

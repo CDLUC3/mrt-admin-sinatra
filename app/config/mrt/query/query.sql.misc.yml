@@ -125,7 +125,8 @@ queries:
   /queries/misc/primary_node:
     sql: |
       SELECT 
-        n.number as nodenum
+        n.number as nodenum,
+        inio.version_number
       FROM 
         inv.inv_objects o
       INNER JOIN
