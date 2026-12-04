@@ -519,6 +519,8 @@ module Sinatra
           urlparams['ark'] = ark
           UC3Query::QueryClient.client.run_query('/queries/misc/primary_node', urlparams).each do |row|
             nodenum = row['nodenum'].to_s
+          end
+          UC3Query::QueryClient.client.run_query('/queries/misc/version_number', urlparams).each do |row|
             ver = row['version_number'].to_s
           end
         end

@@ -125,8 +125,7 @@ queries:
   /queries/misc/primary_node:
     sql: |
       SELECT 
-        n.number as nodenum,
-        inio.version_number
+        n.number as nodenum
       FROM 
         inv.inv_objects o
       INNER JOIN
@@ -137,6 +136,17 @@ queries:
         inv.inv_nodes n
       ON
         n.id = inio.inv_node_id
+      WHERE 
+        o.ark = ?
+    parameters:
+    - name: ark
+      type: string
+  /queries/misc/version_number:
+    sql: |
+      SELECT 
+        version_number
+      FROM 
+        inv.inv_objects o
       WHERE 
         o.ark = ?
     parameters:
