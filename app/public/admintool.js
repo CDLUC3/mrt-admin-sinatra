@@ -8,13 +8,24 @@ $(document).ready(function() {
   clearButton();
 });
 
+function renderSearchBox() {
+  if ($('#search_type').val() === 'arklist') {
+    $('#search').attr('disabled', true);
+  } else {
+    $('#search').attr('disabled', false);
+  }
+}
 function applySearchBox() {
+  $('#search_type').on('change', function() {
+    renderSearchBox();
+  });
   var type = localStorage.getItem('search_type');
   type = type ? type : '';
   $("select[name='search_type']").find("option[value='"+type+"']").attr('selected', true);
   $("select[name='search_type']").on("change", function() {
     localStorage.setItem('search_type', $(this).val());
   });
+  renderSearchBox();
 }
 
 var successHandler = function(data) {

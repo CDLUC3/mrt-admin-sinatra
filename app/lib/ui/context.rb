@@ -167,6 +167,7 @@ module AdminUI
           <option value="erc_when">erc_when</option>
           <option value="filename">filename</option>
           <option value="container">container</option>
+          <option value="arklist">Ark List</option>
         </select>
         <input id="search"class="search" name="search" type="text" width="25" value=""/>
         <input type="submit" value="Go" />
