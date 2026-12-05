@@ -267,6 +267,10 @@ form.search {
   padding: 0px;
 }
 
+#search:disabled {
+  background-color: lightgray;
+}
+
 table div.description, table div.table_details {
   text-align: left;
   padding: 2px;

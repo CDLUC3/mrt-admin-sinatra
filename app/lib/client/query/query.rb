@@ -66,6 +66,10 @@ module UC3Query
           vals << dv
         elsif param.key?(:name) && param[:type] == 'integer'
           vals << urlparams.fetch(param[:name], '-1').to_i
+        elsif param.key?(:name) && param[:type] == 'array'
+          urlparams.fetch(param[:name], []).each do |v|
+            vals << v
+          end
         elsif param.key?(:name)
           vals << urlparams.fetch(param[:name], '')
         end
@@ -146,7 +150,7 @@ module UC3Query
       pag
     end
 
-    def template_params(query, urlparams, pagination)
+    def template_params(query, urlparams, pagination, template_map: {})
       tparm = query.fetch(:'template-params', {})
       if query.fetch(:limit, {}).fetch(:enabled, false)
         tparm[:LIMIT] = limit(query, urlparams)
@@ -160,6 +164,9 @@ module UC3Query
 
       # resolve re-usable fragments found in template parameters
       tparm.each do |key, value|
+        unless template_map.empty?
+          value = Mustache.render(value, template_map) if value.is_a?(String)
+        end
         tparm[key] = Mustache.render(value, @fragments.merge(pagination)) if value.is_a?(String)
       end
       tparm
@@ -196,7 +203,7 @@ module UC3Query
     end
 
     # Obtain a query result as an array hash objects (vs a FilterTable) that can be used in other processing
-    def run_query(path, urlparams = {}, sqlsym: :sql)
+    def run_query(path, urlparams = {}, sqlsym: :sql, template_map: {})
       query = @queries.fetch(path.to_sym, {})
 
       sql = query.fetch(sqlsym, '')
@@ -205,17 +212,21 @@ module UC3Query
 
       # get know query parameters from yaml
       pagination = pagination_params(query, path, urlparams)
-      tparm = template_params(query, urlparams, pagination)
+      tparm = template_params(query, urlparams, pagination, template_map: template_map)
+
+      puts "Template Params2: #{tparm}"
 
       # Design idea: allow sql to be an array of sql statements.
       # This would permit us to create temporary tables to use in subsequent queries.
 
       sql = resolve_sql(sql, tparm)
+      puts "Resolved SQL2: #{sql}"
       raise EmptyQueryError, 'QueryClient is not enabled' unless enabled
 
       stmt = @client.prepare(sql)
 
       params = resolve_parameters(query.fetch(:parameters, []), urlparams)
+      puts "ResolvedParams2: #{params}"
 
       rs = stmt.execute(*params)
       rs.map(&:to_h)
@@ -230,8 +241,11 @@ module UC3Query
       val
     end
 
-    def query(path, urlparams, sqlsym: :sql, dispcols: [], resolver: UC3Query::QueryResolvers.method(:default_resolver))
+    def query(path, urlparams, sqlsym: :sql, dispcols: [], 
+      resolver: UC3Query::QueryResolvers.method(:default_resolver), template_map: {})
+      puts "Template Map: #{template_map}"
       query = @queries.fetch(path.to_sym, {})
+      puts "Query: #{query}"
 
       sql = query.fetch(sqlsym, '')
       raise EmptyQueryError, "SQL is empty for #{path}" if sql.empty?
@@ -239,12 +253,14 @@ module UC3Query
 
       # get know query parameters from yaml
       pagination = pagination_params(query, path, urlparams)
-      tparm = template_params(query, urlparams, pagination)
+      tparm = template_params(query, urlparams, pagination, template_map: template_map)
+      puts "Template Params: #{tparm}"
 
       # Design idea: allow sql to be an array of sql statements.
       # This would permit us to create temporary tables to use in subsequent queries.
 
       sql = resolve_sql(sql, tparm)
+      puts "Resolved SQL: #{sql}"
       raise EmptyQueryError, 'QueryClient is not enabled' unless enabled
 
       begin
@@ -261,6 +277,7 @@ module UC3Query
 
         description = Mustache.render(query.fetch(:description, ''), tparm)
         params = resolve_parameters(query.fetch(:parameters, []), urlparams)
+        puts "ResolvedParams: #{params}"
         table = AdminUI::FilterTable.new(
           columns: cols,
           totals: query.fetch(:totals, false),
