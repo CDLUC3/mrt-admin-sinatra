@@ -821,6 +821,7 @@ queries:
         select 1 from inv.inv_localids loc
         where loc.inv_object_ark = o.ark
         and loc.local_id in ({{{placeholders}}})
+      )
     parameters:
     - name: locidlist
-      type: array
+      type: arrayß
