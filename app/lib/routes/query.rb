@@ -28,13 +28,13 @@ module Sinatra
         values = request.params.fetch('arklist', '').split("\n").map(&:strip).reject(&:empty?)
         redirect '/queries/arklist' if values.empty?
         request.params['arklist'] = values
-        placeholders = (["?"] * values.length).join(", ")
+        placeholders = (['?'] * values.length).join(', ')
         adminui_show_table(
           AdminUI::Context.new(request.path, request.params),
           UC3Query::QueryClient.client.query(
-            '/queries/arklist', 
+            '/queries/arklist',
             request.params,
-            template_map: { 'placeholders': placeholders }
+            template_map: { placeholders: placeholders }
           )
         )
 
@@ -45,13 +45,13 @@ module Sinatra
         values = request.params.fetch('locidlist', '').split("\n").map(&:strip).reject(&:empty?)
         redirect '/queries/locidlist' if values.empty?
         request.params['locidlist'] = values
-        placeholders = (["?"] * values.length).join(", ")
+        placeholders = (['?'] * values.length).join(', ')
         adminui_show_table(
           AdminUI::Context.new(request.path, request.params),
           UC3Query::QueryClient.client.query(
-            '/queries/locidlist', 
+            '/queries/locidlist',
             request.params,
-            template_map: { 'placeholders': placeholders }
+            template_map: { placeholders: placeholders }
           )
         )
 
@@ -434,9 +434,9 @@ module Sinatra
         when 'container'
           redirect "/queries/repository/objects-by-container?term=#{term}"
         when 'arklist'
-          redirect "/queries/arklist"
+          redirect '/queries/arklist'
         when 'locidlist'
-          redirect "/queries/locidlist"
+          redirect '/queries/locidlist'
         end
       end
     end

@@ -164,9 +164,7 @@ module UC3Query
 
       # resolve re-usable fragments found in template parameters
       tparm.each do |key, value|
-        unless template_map.empty?
-          value = Mustache.render(value, template_map) if value.is_a?(String)
-        end
+        value = Mustache.render(value, template_map) if !template_map.empty? && value.is_a?(String)
         tparm[key] = Mustache.render(value, @fragments.merge(pagination)) if value.is_a?(String)
       end
       tparm
@@ -239,7 +237,7 @@ module UC3Query
       val
     end
 
-    def query(path, urlparams, sqlsym: :sql, dispcols: [], 
+    def query(path, urlparams, sqlsym: :sql, dispcols: [],
       resolver: UC3Query::QueryResolvers.method(:default_resolver), template_map: {})
       puts "Template Map: #{template_map}"
       query = @queries.fetch(path.to_sym, {})
