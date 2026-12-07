@@ -12,6 +12,31 @@ module Sinatra
   # client specific routes
   module UC3QueryRoutes
     def self.registered(app)
+      app.get '/queries/arklist' do
+        return erb :arklist_query, layout: :page_layout, locals: {
+          context: AdminUI::Context.new(request.path, request.params)
+        }
+      end
+
+      app.post '/queries/arklist' do
+        values = request.params.fetch('arklist', '').split("\n").map(&:strip).reject(&:empty?)
+        redirect '/queries/arklist' if values.empty?
+        request.params['arklist'] = values
+        puts "arklist values: #{values}"
+        placeholders = (["?"] * values.length).join(", ")
+        puts "arklist placeholders: #{placeholders}"
+        adminui_show_table(
+          AdminUI::Context.new(request.path, request.params),
+          UC3Query::QueryClient.client.query(
+            '/queries/arklist', 
+            request.params,
+            template_map: { 'placeholders': placeholders }
+          )
+        )
+
+        request.params.fetch('arklist')
+      end
+
       app.get '/queries/repository' do
         adminui_show_none(
           AdminUI::Context.new(request.path, request.params, show_formats: false)
@@ -387,6 +412,8 @@ module Sinatra
           redirect "/queries/repository/objects-by-filename?term=#{term}"
         when 'container'
           redirect "/queries/repository/objects-by-container?term=#{term}"
+        when 'arklist'
+          redirect "/queries/arklist"
         end
       end
     end

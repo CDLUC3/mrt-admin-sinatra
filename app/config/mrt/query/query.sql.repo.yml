@@ -795,3 +795,16 @@ queries:
         user_agent 
       order by 
         max(submitted) desc
+  /queries/arklist:
+    description: |
+      This report lists all objects for a list of ARKs. The ARKs must be provided in a text area, one per line.
+    limit:
+      enabled: true
+      default: 2000
+    sql: |
+      {{{OBJQ}}}
+    template-params:
+      WHERE: where o.ark in ({{{placeholders}}})
+    parameters:
+    - name: arklist
+      type: array
