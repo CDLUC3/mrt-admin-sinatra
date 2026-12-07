@@ -268,7 +268,7 @@ form.search {
 }
 
 #search:disabled {
-  background-color: lightgray;
+  display: none;
 }
 
 table div.description, table div.table_details {
