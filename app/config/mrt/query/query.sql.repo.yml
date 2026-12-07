@@ -823,4 +823,4 @@ queries:
         and loc.local_id in ({{{placeholders}}}))
     parameters:
     - name: locidlist
-      type: arrayß
+      type: array
