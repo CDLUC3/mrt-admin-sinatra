@@ -808,3 +808,19 @@ queries:
     parameters:
     - name: arklist
       type: array
+  /queries/locidlist:
+    description: |
+      This report lists all objects for a list of Local IDs. The Local IDs must be provided in a text area, one per line.
+    limit:
+      enabled: true
+      default: 2000
+    sql: |
+      {{{OBJQ}}}
+    template-params:
+      WHERE: where exists (
+        select 1 from inv.inv_localids loc
+        where loc.inv_object_ark = o.ark
+        and loc.local_id in ({{{placeholders}}})
+    parameters:
+    - name: locidlist
+      type: array
