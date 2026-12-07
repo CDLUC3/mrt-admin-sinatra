@@ -9,7 +9,7 @@ $(document).ready(function() {
 });
 
 function renderSearchBox() {
-  if ($('#search_type').val() === 'arklist') {
+  if (($('#search_type').val() === 'arklist') || ($('#search_type').val() === 'locidlist')) {
     $('#search').attr('disabled', true);
   } else {
     $('#search').attr('disabled', false);

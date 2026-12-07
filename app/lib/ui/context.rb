@@ -168,6 +168,7 @@ module AdminUI
           <option value="filename">filename</option>
           <option value="container">container</option>
           <option value="arklist">Ark List</option>
+          <option value="locidlist">Local ID List</option>
         </select>
         <input id="search"class="search" name="search" type="text" width="25" value=""/>
         <input type="submit" value="Go" />

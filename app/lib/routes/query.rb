@@ -18,13 +18,17 @@ module Sinatra
         }
       end
 
+      app.get '/queries/locidlist' do
+        return erb :locidlist_query, layout: :page_layout, locals: {
+          context: AdminUI::Context.new(request.path, request.params)
+        }
+      end
+
       app.post '/queries/arklist' do
         values = request.params.fetch('arklist', '').split("\n").map(&:strip).reject(&:empty?)
         redirect '/queries/arklist' if values.empty?
         request.params['arklist'] = values
-        puts "arklist values: #{values}"
         placeholders = (["?"] * values.length).join(", ")
-        puts "arklist placeholders: #{placeholders}"
         adminui_show_table(
           AdminUI::Context.new(request.path, request.params),
           UC3Query::QueryClient.client.query(
@@ -35,6 +39,23 @@ module Sinatra
         )
 
         request.params.fetch('arklist')
+      end
+
+      app.post '/queries/locidlist' do
+        values = request.params.fetch('locidlist', '').split("\n").map(&:strip).reject(&:empty?)
+        redirect '/queries/locidlist' if values.empty?
+        request.params['locidlist'] = values
+        placeholders = (["?"] * values.length).join(", ")
+        adminui_show_table(
+          AdminUI::Context.new(request.path, request.params),
+          UC3Query::QueryClient.client.query(
+            '/queries/locidlist', 
+            request.params,
+            template_map: { 'placeholders': placeholders }
+          )
+        )
+
+        request.params.fetch('locidlist')
       end
 
       app.get '/queries/repository' do
@@ -414,6 +435,8 @@ module Sinatra
           redirect "/queries/repository/objects-by-container?term=#{term}"
         when 'arklist'
           redirect "/queries/arklist"
+        when 'locidlist'
+          redirect "/queries/locidlist"
         end
       end
     end
