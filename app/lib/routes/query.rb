@@ -45,10 +45,7 @@ module Sinatra
         values = request.params.fetch('locidlist', '').split("\n").map(&:strip).reject(&:empty?)
         redirect '/queries/locidlist' if values.empty?
         request.params['locidlist'] = values
-        puts "locidlist values: #{values}"
         placeholders = (["?"] * values.length).join(", ")
-        puts "locidlist placeholders: #{placeholders}"
-        puts request.params.inspect
         adminui_show_table(
           AdminUI::Context.new(request.path, request.params),
           UC3Query::QueryClient.client.query(

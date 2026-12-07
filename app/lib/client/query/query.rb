@@ -220,13 +220,11 @@ module UC3Query
       # This would permit us to create temporary tables to use in subsequent queries.
 
       sql = resolve_sql(sql, tparm)
-      puts "Resolved SQL2: #{sql}"
       raise EmptyQueryError, 'QueryClient is not enabled' unless enabled
 
       stmt = @client.prepare(sql)
 
       params = resolve_parameters(query.fetch(:parameters, []), urlparams)
-      puts "ResolvedParams2: #{params}"
 
       rs = stmt.execute(*params)
       rs.map(&:to_h)
@@ -260,7 +258,6 @@ module UC3Query
       # This would permit us to create temporary tables to use in subsequent queries.
 
       sql = resolve_sql(sql, tparm)
-      puts "Resolved SQL: #{sql}"
       raise EmptyQueryError, 'QueryClient is not enabled' unless enabled
 
       begin
@@ -277,7 +274,6 @@ module UC3Query
 
         description = Mustache.render(query.fetch(:description, ''), tparm)
         params = resolve_parameters(query.fetch(:parameters, []), urlparams)
-        puts "ResolvedParams: #{params}"
         table = AdminUI::FilterTable.new(
           columns: cols,
           totals: query.fetch(:totals, false),
