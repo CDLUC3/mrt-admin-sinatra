@@ -44,13 +44,31 @@ module Sinatra
       app.post '/querylist/arklist' do
         values = request.params.fetch('arklist', '').split("\n").map(&:strip).reject(&:empty?)
         redirect '/querylist/arklist' if values.empty?
-        redirect "/querylist/idlist?idlist=#{values.join(',')}"
-      end
+        request.params['arklist'] = values
+        placeholders = (['?'] * values.length).join(', ')
+        UC3Query::QueryClient.client.run_query(
+          '/querylist/arklist',
+          request.params,
+          template_map: { placeholders: placeholders }
+        ).each do |row|
+          redirect "/querylist/idlist?idlist=#{row['idlist']}"
+        end
+        redirect '/querylist/arklist'
+     end
 
       app.post '/querylist/locidlist' do
         values = request.params.fetch('locidlist', '').split("\n").map(&:strip).reject(&:empty?)
         redirect '/querylist/locidlist' if values.empty?
-        redirect "/querylist/idlist?idlist=#{values.join(',')}"
+        request.params['locidlist'] = values
+        placeholders = (['?'] * values.length).join(', ')
+        UC3Query::QueryClient.client.run_query(
+          '/querylist/arklist',
+          request.params,
+          template_map: { placeholders: placeholders }
+        ).each do |row|
+          redirect "/querylist/idlist?idlist=#{row['idlist']}"
+        end
+        redirect '/querylist/locidlist'
       end
 
       app.get '/queries/repository' do
