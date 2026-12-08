@@ -54,7 +54,7 @@ module Sinatra
           redirect "/querylist/idlist?idlist=#{row['idlist']}"
         end
         redirect '/querylist/arklist'
-     end
+      end
 
       app.post '/querylist/locidlist' do
         values = request.params.fetch('locidlist', '').split("\n").map(&:strip).reject(&:empty?)
