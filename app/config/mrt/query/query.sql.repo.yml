@@ -795,7 +795,7 @@ queries:
         user_agent 
       order by 
         max(submitted) desc
-  /querylist/arklist:
+  /querylist/idlist:
     description: |
       This report lists all objects for a list of ARKs. The ARKs must be provided in a text area, one per line.
     limit:
@@ -803,6 +803,19 @@ queries:
       default: 2000
     sql: |
       {{{OBJQ}}}
+    template-params:
+      WHERE: where o.id in ({{{placeholders}}})
+    parameters:
+    - name: idlist
+      type: intarray
+  /querylist/arklist:
+    description: |
+      This report lists all objects for a list of ARKs. The ARKs must be provided in a text area, one per line.
+    limit:
+      enabled: true
+      default: 2000
+    sql: |
+      {{{OBJIDLIST}}}
     template-params:
       WHERE: where o.ark in ({{{placeholders}}})
     parameters:
@@ -815,7 +828,7 @@ queries:
       enabled: true
       default: 2000
     sql: |
-      {{{OBJQ}}}
+      {{{OBJIDLIST}}}
     template-params:
       WHERE: where exists (
         select 1 from inv.inv_localids loc

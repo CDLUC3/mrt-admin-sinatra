@@ -32,6 +32,10 @@ fragments:
     {{{OBJQPRE}}}
     {{{WHERE}}}
     {{{OBJQPOST}}}
+  OBJIDLIST: |
+    select group_concat(cast(o.id AS char)) as idlist 
+    FROM inv.inv_objects o
+    {{{WHERE}}}
   # Note that the following is not paginate-able 
   OBJSUBQ: |
     {{{OBJQPRE}}}

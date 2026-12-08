@@ -246,6 +246,9 @@ module UC3
 
     def self.make_url_with_key(path, params, key, value)
       p = params.clone
+      p.each do |k, v|
+        p[k] = v.join(',') if v.is_a?(Array)
+      end
       uri = URI(path)
       p[key] = value
       uri.query = URI.encode_www_form(p)

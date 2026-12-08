@@ -70,6 +70,10 @@ module UC3Query
           urlparams.fetch(param[:name], []).each do |v|
             vals << v
           end
+        elsif param.key?(:name) && param[:type] == 'intarray'
+          urlparams.fetch(param[:name], []).each do |v|
+            vals << v.to_i
+          end
         elsif param.key?(:name)
           vals << urlparams.fetch(param[:name], '')
         end
@@ -212,8 +216,6 @@ module UC3Query
       pagination = pagination_params(query, path, urlparams)
       tparm = template_params(query, urlparams, pagination, template_map: template_map)
 
-      puts "Template Params2: #{tparm}"
-
       # Design idea: allow sql to be an array of sql statements.
       # This would permit us to create temporary tables to use in subsequent queries.
 
@@ -239,9 +241,7 @@ module UC3Query
 
     def query(path, urlparams, sqlsym: :sql, dispcols: [],
       resolver: UC3Query::QueryResolvers.method(:default_resolver), template_map: {})
-      puts "Template Map: #{template_map}"
       query = @queries.fetch(path.to_sym, {})
-      puts "Query: #{query}"
 
       sql = query.fetch(sqlsym, '')
       raise EmptyQueryError, "SQL is empty for #{path}" if sql.empty?
@@ -250,7 +250,6 @@ module UC3Query
       # get know query parameters from yaml
       pagination = pagination_params(query, path, urlparams)
       tparm = template_params(query, urlparams, pagination, template_map: template_map)
-      puts "Template Params: #{tparm}"
 
       # Design idea: allow sql to be an array of sql statements.
       # This would permit us to create temporary tables to use in subsequent queries.

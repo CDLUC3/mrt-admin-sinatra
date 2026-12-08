@@ -24,6 +24,23 @@ module Sinatra
         }
       end
 
+      app.get '/querylist/idlist' do
+        values = request.params.fetch('idlist', '').split(',').map(&:strip).reject(&:empty?)
+        values = [-1] if values.empty?
+        request.params['idlist'] = values
+        placeholders = (['?'] * values.length).join(', ')
+        adminui_show_table(
+          AdminUI::Context.new(request.path, request.params),
+          UC3Query::QueryClient.client.query(
+            '/querylist/idlist',
+            request.params,
+            template_map: { placeholders: placeholders }
+          )
+        )
+
+        request.params.fetch('arklist')
+      end
+
       app.post '/querylist/arklist' do
         values = request.params.fetch('arklist', '').split("\n").map(&:strip).reject(&:empty?)
         redirect '/querylist/arklist' if values.empty?
