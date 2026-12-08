@@ -795,7 +795,7 @@ queries:
         user_agent 
       order by 
         max(submitted) desc
-  /queries/arklist:
+  /querylist/arklist:
     description: |
       This report lists all objects for a list of ARKs. The ARKs must be provided in a text area, one per line.
     limit:
@@ -808,7 +808,7 @@ queries:
     parameters:
     - name: arklist
       type: array
-  /queries/locidlist:
+  /querylist/locidlist:
     description: |
       This report lists all objects for a list of Local IDs. The Local IDs must be provided in a text area, one per line.
     limit:

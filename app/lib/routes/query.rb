@@ -12,27 +12,27 @@ module Sinatra
   # client specific routes
   module UC3QueryRoutes
     def self.registered(app)
-      app.get '/queries/arklist' do
+      app.get '/querylist/arklist' do
         return erb :arklist_query, layout: :page_layout, locals: {
           context: AdminUI::Context.new(request.path, request.params)
         }
       end
 
-      app.get '/queries/locidlist' do
+      app.get '/querylist/locidlist' do
         return erb :locidlist_query, layout: :page_layout, locals: {
           context: AdminUI::Context.new(request.path, request.params)
         }
       end
 
-      app.post '/queries/arklist' do
+      app.post '/querylist/arklist' do
         values = request.params.fetch('arklist', '').split("\n").map(&:strip).reject(&:empty?)
-        redirect '/queries/arklist' if values.empty?
+        redirect '/querylist/arklist' if values.empty?
         request.params['arklist'] = values
         placeholders = (['?'] * values.length).join(', ')
         adminui_show_table(
           AdminUI::Context.new(request.path, request.params),
           UC3Query::QueryClient.client.query(
-            '/queries/arklist',
+            '/querylist/arklist',
             request.params,
             template_map: { placeholders: placeholders }
           )
@@ -41,9 +41,9 @@ module Sinatra
         request.params.fetch('arklist')
       end
 
-      app.post '/queries/locidlist' do
+      app.post '/querylist/locidlist' do
         values = request.params.fetch('locidlist', '').split("\n").map(&:strip).reject(&:empty?)
-        redirect '/queries/locidlist' if values.empty?
+        redirect '/querylist/locidlist' if values.empty?
         request.params['locidlist'] = values
         placeholders = (['?'] * values.length).join(', ')
         adminui_show_table(
@@ -434,9 +434,9 @@ module Sinatra
         when 'container'
           redirect "/queries/repository/objects-by-container?term=#{term}"
         when 'arklist'
-          redirect '/queries/arklist'
+          redirect '/querylist/arklist'
         when 'locidlist'
-          redirect '/queries/locidlist'
+          redirect '/querylist/locidlist'
         end
       end
     end
