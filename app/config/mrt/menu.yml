@@ -1357,12 +1357,12 @@ items:
           disable: default, docker
           confmsg: This will run a job in the merritt-ops container
           method: post
-        - title: Restart DB Services
+        - title: Restart DB Services (UI, Inv, Aud, Rep)
           route: /infra/ecs/tasks/launch/merritt-ops2/restartDbServices
           disable: default, docker
           confmsg: This will run a job in the merritt-ops container
           method: post
-        - title: Restart Cloud Services
+        - title: Restart Cloud Services (Store, Acc, Aud, Rep)
           route: /infra/ecs/tasks/launch/merritt-ops2/restartCloudServices
           disable: default, docker
           confmsg: This will run a job in the merritt-ops container
