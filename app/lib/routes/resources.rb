@@ -91,6 +91,16 @@ module Sinatra
         # https://github.com/CDLUC3/mrt-doc/issues/2905
         # java_service_send_stop_start(service, STOP_ENDPOINT) if %w[inventory audit replic].include?(service)
 
+        UC3Resources::ServicesClient.new.retag_and_redeploy_service(service)
+        redirect '/infra/ecs/services/state'
+      rescue StandardError => e
+        { message: "Error redeploying service: #{e.message}" }.to_json
+      end
+
+      app.post '/infra/ecs/retag-deploy/*' do |service|
+        # https://github.com/CDLUC3/mrt-doc/issues/2905
+        # java_service_send_stop_start(service, STOP_ENDPOINT) if %w[inventory audit replic].include?(service)
+
         count = request.params.fetch('count', '1').to_i
         UC3Resources::ServicesClient.new.retag_and_redeploy_service(service, count: count)
         redirect '/infra/ecs/services/state'
