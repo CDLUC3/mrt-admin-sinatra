@@ -10,14 +10,8 @@ ENV TZ=America/Los_Angeles
 
 RUN dnf clean all && \
     dnf -y update && \
-    dnf -y install gcc-c++ make tar patch libyaml-devel mariadb105-devel && \
+    dnf -y install git gcc-c++ make tar patch libyaml-devel mariadb105-devel && \
     dnf clean all
-
-# Add Admin Tool Code to the image
-COPY Gemfile* /var/task/
-
-# Bundle dependencies
-RUN bundle install
 
 COPY . /var/task
 COPY .bundle/config /var/task/.bundle/config
