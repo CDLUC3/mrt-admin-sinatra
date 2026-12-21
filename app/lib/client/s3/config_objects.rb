@@ -256,6 +256,15 @@ module UC3S3
       @s3_client.put_object(arg)
     end
 
+    def upload_workflow(path, body: '')
+      arg = {
+        body: body,
+        bucket: @report_bucket,
+        key: "workflow/#{UC3::UC3Client.stack_name}/#{path}"
+      }
+      @s3_client.put_object(arg)
+    end
+
     def get_config(path)
       arg = {
         bucket: @bucket,
@@ -373,6 +382,47 @@ module UC3S3
             value: 'Download'
           }
         end
+        if show_url
+          row[:url] = {
+            href: "/saved-reports/url?report=#{URI.encode_www_form_component(s3obj.key)}",
+            value: 'URL'
+          }
+        end
+        table.add_row(AdminUI::Row.make_row(table.columns, row))
+      end
+      table
+    end
+
+    def list_workflows(path, show_url: false)
+      table = AdminUI::FilterTable.new(
+        columns: [
+          AdminUI::Column.new(:path, header: 'Workflow Path'),
+          AdminUI::Column.new(:download, header: 'Download'),
+          AdminUI::Column.new(:state, header: 'State'),
+          AdminUI::Column.new(:created, header: 'Created'),
+          AdminUI::Column.new(:size, header: 'Size'),
+          AdminUI::Column.new(:actions, header: 'Actions')
+        ]
+      )
+      resp = @s3_client.list_objects_v2({
+        bucket: @report_bucket,
+        prefix: "workflow/#{UC3::UC3Client.stack_name}/#{path}"
+      })
+      resp.contents.each do |s3obj|
+        row = {
+          path: s3obj.key,
+          state: 'TBD',
+          download: {
+            href: "/ops/s3-reports/retrieve?report=#{URI.encode_www_form_component(s3obj.key)}",
+            value: 'Download'
+          },
+          created: date_format(s3obj.last_modified, convert_timezone: true),
+          size: s3obj.size
+        }
+        row[:download] = {
+          href: "/ops/s3-reports/retrieve?report=#{URI.encode_www_form_component(s3obj.key)}",
+          value: 'Download'
+        }
         if show_url
           row[:url] = {
             href: "/saved-reports/url?report=#{URI.encode_www_form_component(s3obj.key)}",

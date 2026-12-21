@@ -203,6 +203,28 @@ module Sinatra
           request.params.fetch('version_id', '')
         ).to_json
       end
+
+      app.get '/ops/object-maint-workflow/list' do
+        adminui_show_table(
+          AdminUI::Context.new(request.path, request.params),
+          UC3S3::ConfigObjectsClient.client.list_workflows('')
+        )
+      end
+
+      app.get '/ops/object-maint-workflow/list/*' do |path|
+        adminui_show_table(
+          AdminUI::Context.new(request.path, request.params),
+          UC3S3::ConfigObjectsClient.client.list_workflows(path.to_s)
+        )
+      end
+
+      app.post '/ops/object-maint-workflow/upload' do
+        path = request.params.fetch('path', '')
+        dir = File.dirname(path)
+        dir = '' if dir == '.'
+        UC3S3::ConfigObjectsClient.client.upload_workflow(path, body: request.body.read)
+        redirect "/ops/object-maint-workflow/list/#{dir}"
+      end
     end
   end
   register UC3S3Routes

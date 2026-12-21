@@ -5,6 +5,7 @@ $(document).ready(function() {
   applyFilterCheckboxes();
   applyFilters();
   applyMenuPost();
+  applyWorkflowFile();
   clearButton();
 });
 
@@ -216,4 +217,26 @@ function applyMenuPost() {
     }
     return false;
   });
+
+}
+
+function applyWorkflowFile() {
+  $("#upload-maint-workflow").on('click', function(){
+    workflow_file();
+  });
+}
+
+async function workflow_file() {
+  var [fileHandle] = await window.showOpenFilePicker();
+  const file = await fileHandle.getFile();
+  const contents = await file.text();
+  $.ajax({
+    dataType: "json",
+    method: "POST",
+    contentType: "text/plain; charset=utf-8",
+    url: '/ops/object-maint-workflow/upload?path=' + encodeURIComponent(file.name),
+    data: contents,
+    success: successHandler,
+    error: errorHandler
+  });  
 }

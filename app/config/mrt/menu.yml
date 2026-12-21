@@ -952,6 +952,18 @@ items:
   - title: Storage Scans
     route: /ops/storage/scans
     disable: ecs-dbsnapshot
+  - path: object-maint-workflow
+    title: Object Maint Workflow
+    route: /ops/object-maint-workflow
+    breadcrumb: true
+    disable: ecs-dbsnapshot
+    items:
+    - title: Active Workflows
+      route: /ops/object-maint-workflow/list
+      description: |
+        List of active Object Maintenance Workflows.
+
+        <button id="upload-maint-workflow">Upload Workflow</button>
   - path: s3-reports
     title: Test Output
     route: /ops/s3-reports
