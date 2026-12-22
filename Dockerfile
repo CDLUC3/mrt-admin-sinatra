@@ -24,6 +24,7 @@ ENV TZ=America/Los_Angeles
 
 RUN dnf clean all && \
     dnf -y update && \
+    dnf -y install mariadb105 && \
     dnf clean all
 
 COPY --from=build /var/task /var/task
