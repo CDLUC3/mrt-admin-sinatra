@@ -397,6 +397,16 @@ module UC3S3
       table
     end
 
+    def worflow_dir_row(dir, count)
+      {
+        dir: {
+          href: "/ops/object-maint-workflow/list/#{URI.encode_www_form_component(dir)}",
+          value: dir
+        },
+        count: count
+      }
+    end
+
     def list_workflow_paths
       table = AdminUI::FilterTable.new(
         columns: [
@@ -413,7 +423,7 @@ module UC3S3
       dirs = {}
 
       begin
-        UC3Query::QueryClient.client.query('/ops/collections/list', {}).each do |row|
+        UC3Query::QueryClient.client.query('/ops/collections/list', {}).table_data.each do |row|
           dirs[row[:mnemonic]] = 0
         end
       rescue StandardError => e
@@ -429,14 +439,15 @@ module UC3S3
         dirs[dir] = resp.contents.size
       end
 
-      dirs.each do |dir, count|
-        row = {
-          dir: {
-            href: "/ops/object-maint-workflow/list/#{URI.encode_www_form_component(dir)}",
-            value: dir
-          },
-          count: count
-        }
+      dirs.sort.each do |dir, count|
+        next if count.zero?
+        row = worflow_dir_row(dir, count)
+        table.add_row(AdminUI::Row.make_row(table.columns, row))
+      end
+
+      dirs.sort.each do |dir, count|
+        next unless count.zero?
+        row = worflow_dir_row(dir, count)
         table.add_row(AdminUI::Row.make_row(table.columns, row))
       end
       table
