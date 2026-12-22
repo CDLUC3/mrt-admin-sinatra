@@ -413,7 +413,7 @@ module UC3S3
       dirs = {}
 
       begin
-        UC3Query::QueryClient.client.query('/ops/collections/list', {}).!each do |row|
+        UC3Query::QueryClient.client.query('/ops/collections/list', {}).each do |row|
           dirs[row[:mnemonic]] = 0
         end
       rescue StandardError => e
