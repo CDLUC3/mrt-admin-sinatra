@@ -219,11 +219,19 @@ module Sinatra
       end
 
       app.post '/ops/object-maint-workflow/upload' do
-        path = request.params.fetch('path', '')
-        dir = File.dirname(path)
-        dir = '' if dir == '.'
-        UC3S3::ConfigObjectsClient.client.upload_workflow(path, body: request.body.read)
-        redirect "/ops/object-maint-workflow/list/#{dir}"
+        dir = request.params.fetch('dir', '')
+        file = request.params.fetch('file', '')
+
+        UC3S3::ConfigObjectsClient.client.upload_workflow(dir, file, body: request.body.read)
+        content_type :json
+        {
+          message: "Successfully uploaded workflow file #{file} to directory #{dir}",
+          redirect: "/ops/object-maint-workflow/list/#{dir}",
+          modal: true
+        }.to_json
+      rescue StandardError => e
+        content_type :json
+        { :error => e.message }.to_json
       end
     end
   end

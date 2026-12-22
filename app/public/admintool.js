@@ -222,11 +222,11 @@ function applyMenuPost() {
 
 function applyWorkflowFile() {
   $("#upload-maint-workflow").on('click', function(){
-    workflow_file();
+    workflow_file($(this).attr('data'));
   });
 }
 
-async function workflow_file() {
+async function workflow_file(dir) {
   var [fileHandle] = await window.showOpenFilePicker();
   const file = await fileHandle.getFile();
   const contents = await file.text();
@@ -234,7 +234,7 @@ async function workflow_file() {
     dataType: "json",
     method: "POST",
     contentType: "text/plain; charset=utf-8",
-    url: '/ops/object-maint-workflow/upload?path=' + encodeURIComponent(file.name),
+    url: '/ops/object-maint-workflow/upload?dir=' + encodeURIComponent(dir) + '&file=' + encodeURIComponent(file.name),
     data: contents,
     success: successHandler,
     error: errorHandler

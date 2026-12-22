@@ -260,11 +260,11 @@ module UC3S3
       "workflow/#{UC3::UC3Client.stack_name}/"
     end
 
-    def upload_workflow(path, body: '')
+    def upload_workflow(dir, file, body: '')
       arg = {
         body: body,
         bucket: @report_bucket,
-        key: "#{UC3S3::ConfigObjectsClient.workflow_path}#{path}"
+        key: "#{UC3S3::ConfigObjectsClient.workflow_path}#{dir}/#{file}"
       }
       @s3_client.put_object(arg)
     end
@@ -417,7 +417,7 @@ module UC3S3
       )
       resp = @s3_client.list_objects_v2({
         bucket: @report_bucket,
-        prefix: "#{UC3S3::ConfigObjectsClient.workflow_path}",
+        prefix: UC3S3::ConfigObjectsClient.workflow_path.to_s,
         delimiter: '/'
       })
       dirs = {}
@@ -441,12 +441,12 @@ module UC3S3
 
       dirs.sort.each do |dir, count|
         next if count.zero?
+
         row = worflow_dir_row(dir, count)
         table.add_row(AdminUI::Row.make_row(table.columns, row))
-      end
 
-      dirs.sort.each do |dir, count|
         next unless count.zero?
+
         row = worflow_dir_row(dir, count)
         table.add_row(AdminUI::Row.make_row(table.columns, row))
       end
@@ -464,7 +464,7 @@ module UC3S3
           AdminUI::Column.new(:size, header: 'Size'),
           AdminUI::Column.new(:actions, header: 'Actions')
         ],
-        description: %{<button id="upload-maint-workflow">Upload Workflow</button>}
+        description: %(<button data="#{path}" id="upload-maint-workflow">Upload Workflow</button>)
       )
       resp = @s3_client.list_objects_v2({
         bucket: @report_bucket,
