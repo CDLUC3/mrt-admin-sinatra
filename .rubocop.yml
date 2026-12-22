@@ -47,6 +47,8 @@ AllCops:
   NewCops: enable
   SuggestExtensions: false
 
+Style/CombinableLoops:
+  Enabled: false
 Style/GlobalVars:
   Enabled: false
 

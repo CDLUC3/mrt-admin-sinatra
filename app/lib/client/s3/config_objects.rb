@@ -444,7 +444,9 @@ module UC3S3
 
         row = worflow_dir_row(dir, count)
         table.add_row(AdminUI::Row.make_row(table.columns, row))
+      end
 
+      dirs.sort.each do |dir, count|
         next unless count.zero?
 
         row = worflow_dir_row(dir, count)
