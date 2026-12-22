@@ -141,7 +141,7 @@ module Sinatra
       app.get '/infra/ecs/ldap-status' do
         UC3Resources::ServicesClient.new.execute_command('/ldap-status.sh')
         sleep 30
-        redirect '/ops/s3-reports/download?report=ldap/status.txt'
+        redirect '/ops/s3-reports/inline?report=ldap/status.txt'
       end
     end
   end

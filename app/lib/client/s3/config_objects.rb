@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'aws-sdk-s3'
+require 'json-schema'
 require_relative '../uc3_client'
 
 # Scope custom code for UC3 to distinguish from 3rd party classes
@@ -8,6 +9,7 @@ module UC3S3
   # Query for repository images by tag
   class ConfigObjectsClient < UC3::UC3Client
     MAX_DELETE_DETAILS = 25
+    MAINT_SCHEMA = 'https://merritt.uc3dev.cdlib.org/schemas/mrt-obj-maint-schema.yaml'
 
     def self.client
       UC3::UC3Client.clients.fetch(self.class.to_s, ConfigObjectsClient.new)
@@ -260,13 +262,64 @@ module UC3S3
       "workflow/#{UC3::UC3Client.stack_name}/"
     end
 
+    def obj_maint_schema
+      uri = URI.parse(MAINT_SCHEMA)
+      response = Net::HTTP.get_response(uri)
+      YAML.safe_load(response.body)
+    end
+
     def upload_workflow(dir, file, body: '')
+      status = 'uploaded'
+      message = ''
+      nil
+
+      begin
+        JSON.parse(body)
+        status = 'parsed'
+      rescue JSON::ParserError
+        begin
+          jbody = YAML.safe_load(body)
+          body = jbody.to_json
+          status = 'parsed'
+          message = 'YAML converted to JSON'
+        rescue Psych::SyntaxError
+          status = 'unparsable'
+        end
+      end
+
+      if status == 'parsed'
+        begin
+          JSON::Validator.use_multi_json = false
+          errors = JSON::Validator.fully_validate(obj_maint_schema, body)
+          if errors.empty?
+            status = 'validated'
+          else
+            status = 'invalid'
+            message = errors.join('; ')
+          end
+        rescue JSON::Schema::SchemaError => e
+          status = 'invalid'
+          message = "Invalid schema: #{e.message}"
+        rescue StandardError => e
+          status = 'invalid'
+          message = "Schema validation failed: #{e.message}"
+        end
+      end
+
+      msg = message.length > 160 ? "#{message[0..160]}..." : message
+      encmsg = Base64.strict_encode64(msg).to_s
+      puts "encmsg: #{encmsg}"
+
       arg = {
         body: body,
         bucket: @report_bucket,
-        key: "#{UC3S3::ConfigObjectsClient.workflow_path}#{dir}/#{file}"
+        key: "#{UC3S3::ConfigObjectsClient.workflow_path}#{dir}/#{file}",
+        tagging: "state=#{status}&message=#{encmsg}"
       }
+
       @s3_client.put_object(arg)
+    rescue StandardError => e
+      logger.error("Error uploading workflow file #{file} to directory #{dir}: #{e}")
     end
 
     def get_config(path)
@@ -458,10 +511,10 @@ module UC3S3
     def list_workflows(path)
       table = AdminUI::FilterTable.new(
         columns: [
-          AdminUI::Column.new(:dir, header: 'Directory'),
           AdminUI::Column.new(:file, header: 'File'),
           AdminUI::Column.new(:download, header: 'Download'),
           AdminUI::Column.new(:state, header: 'State'),
+          AdminUI::Column.new(:message, header: 'Message'),
           AdminUI::Column.new(:created, header: 'Created'),
           AdminUI::Column.new(:size, header: 'Size'),
           AdminUI::Column.new(:actions, header: 'Actions')
@@ -477,20 +530,45 @@ module UC3S3
         dir = ''
         dir = patharr.shift if patharr.length > 1
         file = patharr.join('/')
+
+        tags = {}
+        @s3_client.get_object_tagging({
+          bucket: @report_bucket,
+          key: s3obj.key
+        }).tag_set.each do |tag|
+          tags[tag.key] = tag.value
+        end
+
+        encmsg = tags.fetch('message', '')
+        message = ''
+        begin
+          message = Base64.strict_decode64("#{encmsg}==") unless encmsg.empty?
+        rescue ArgumentError => e
+          logger.error("Error decoding message for workflow file #{file} in directory #{dir}: #{e}")
+          message = encmsg
+        end
+
         row = {
           dir: dir,
           file: file,
-          state: 'TBD',
-          download: {
-            href: "/ops/s3-reports/retrieve?report=#{URI.encode_www_form_component(s3obj.key)}",
-            value: 'Download'
-          },
+          state: tags.fetch('state', '-'),
+          message: message,
+          download: [
+            {
+              href: "/ops/s3-reports/retrieve?report=#{URI.encode_www_form_component(s3obj.key)}",
+              value: 'Download'
+            },
+            {
+              href: "/ops/s3-reports/inline?report=#{URI.encode_www_form_component(s3obj.key)}",
+              value: 'View'
+            },
+            {
+              href: "/ops/s3-reports/inline-yaml?report=#{URI.encode_www_form_component(s3obj.key)}",
+              value: 'View as YAML'
+            }
+          ],
           created: date_format(s3obj.last_modified, convert_timezone: true),
           size: s3obj.size
-        }
-        row[:download] = {
-          href: "/ops/s3-reports/retrieve?report=#{URI.encode_www_form_component(s3obj.key)}",
-          value: 'Download'
         }
         table.add_row(AdminUI::Row.make_row(table.columns, row))
       end

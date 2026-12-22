@@ -89,6 +89,9 @@ GEM
       reline (>= 0.4.2)
     jmespath (1.7.0)
     json (3.2.0)
+    json-schema (6.2.1)
+      addressable (~> 2.8)
+      bigdecimal (>= 3.1, < 5)
     language_server-protocol (3.17.0.6)
     lint_roller (1.1.0)
     logger (1.7.0)
@@ -244,6 +247,7 @@ DEPENDENCIES
   csv
   debug
   json
+  json-schema
   logger
   mrt-zk!
   multipart-post
