@@ -207,7 +207,7 @@ module Sinatra
       app.get '/ops/object-maint-workflow/list' do
         adminui_show_table(
           AdminUI::Context.new(request.path, request.params),
-          UC3S3::ConfigObjectsClient.client.list_workflows('')
+          UC3S3::ConfigObjectsClient.client.list_workflow_paths
         )
       end
 

@@ -264,7 +264,7 @@ module UC3S3
       arg = {
         body: body,
         bucket: @report_bucket,
-        key: "#{self.workflow_path}#{path}"
+        key: "#{UC3S3::ConfigObjectsClient.workflow_path}#{path}"
       }
       @s3_client.put_object(arg)
     end
@@ -397,7 +397,52 @@ module UC3S3
       table
     end
 
-    def list_workflows(path, show_url: false)
+    def list_workflow_paths
+      table = AdminUI::FilterTable.new(
+        columns: [
+          AdminUI::Column.new(:dir, header: 'Directory'),
+          AdminUI::Column.new(:count, header: 'Count'),
+          AdminUI::Column.new(:actions, header: 'Actions')
+        ]
+      )
+      resp = @s3_client.list_objects_v2({
+        bucket: @report_bucket,
+        prefix: "#{UC3S3::ConfigObjectsClient.workflow_path}",
+        delimiter: '/'
+      })
+      dirs = {}
+
+      begin
+        UC3Query::QueryClient.client.query('/ops/collections/list', {}).!each do |row|
+          dirs[row[:mnemonic]] = 0
+        end
+      rescue StandardError => e
+        logger.error("Error retrieving collections list: #{e}")
+      end
+
+      resp.common_prefixes.each do |s3dir|
+        dir = s3dir.prefix.gsub(UC3S3::ConfigObjectsClient.workflow_path, '').gsub(%r{/$}, '')
+        resp = @s3_client.list_objects_v2({
+          bucket: @report_bucket,
+          prefix: s3dir.prefix
+        })
+        dirs[dir] = resp.contents.size
+      end
+
+      dirs.each do |dir, count|
+        row = {
+          dir: {
+            href: "/ops/object-maint-workflow/list/#{URI.encode_www_form_component(dir)}",
+            value: dir
+          },
+          count: count
+        }
+        table.add_row(AdminUI::Row.make_row(table.columns, row))
+      end
+      table
+    end
+
+    def list_workflows(path)
       table = AdminUI::FilterTable.new(
         columns: [
           AdminUI::Column.new(:dir, header: 'Directory'),
@@ -407,16 +452,18 @@ module UC3S3
           AdminUI::Column.new(:created, header: 'Created'),
           AdminUI::Column.new(:size, header: 'Size'),
           AdminUI::Column.new(:actions, header: 'Actions')
-        ]
+        ],
+        description: %{<button id="upload-maint-workflow">Upload Workflow</button>}
       )
       resp = @s3_client.list_objects_v2({
         bucket: @report_bucket,
-        prefix: "#{self.workflow_path}/#{path}"
+        prefix: "#{UC3S3::ConfigObjectsClient.workflow_path}#{path}"
       })
       resp.contents.each do |s3obj|
-        path = s3obj.key.gsub(%r{^#{self.workflow_path}/}, '')
-        dir = path.split('/')[0]
-        file = path.split('/')[1..].join('/')
+        patharr = s3obj.key.gsub(UC3S3::ConfigObjectsClient.workflow_path, '').split('/')
+        dir = ''
+        dir = patharr.shift if patharr.length > 1
+        file = patharr.join('/')
         row = {
           dir: dir,
           file: file,
@@ -432,12 +479,6 @@ module UC3S3
           href: "/ops/s3-reports/retrieve?report=#{URI.encode_www_form_component(s3obj.key)}",
           value: 'Download'
         }
-        if show_url
-          row[:url] = {
-            href: "/saved-reports/url?report=#{URI.encode_www_form_component(s3obj.key)}",
-            value: 'URL'
-          }
-        end
         table.add_row(AdminUI::Row.make_row(table.columns, row))
       end
       table
