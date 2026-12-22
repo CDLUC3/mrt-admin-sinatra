@@ -256,11 +256,15 @@ module UC3S3
       @s3_client.put_object(arg)
     end
 
+    def self.workflow_path
+      "workflow/#{UC3::UC3Client.stack_name}/"
+    end
+
     def upload_workflow(path, body: '')
       arg = {
         body: body,
         bucket: @report_bucket,
-        key: "workflow/#{UC3::UC3Client.stack_name}/#{path}"
+        key: "#{self.workflow_path}#{path}"
       }
       @s3_client.put_object(arg)
     end
@@ -396,7 +400,8 @@ module UC3S3
     def list_workflows(path, show_url: false)
       table = AdminUI::FilterTable.new(
         columns: [
-          AdminUI::Column.new(:path, header: 'Workflow Path'),
+          AdminUI::Column.new(:dir, header: 'Directory'),
+          AdminUI::Column.new(:file, header: 'File'),
           AdminUI::Column.new(:download, header: 'Download'),
           AdminUI::Column.new(:state, header: 'State'),
           AdminUI::Column.new(:created, header: 'Created'),
@@ -406,11 +411,15 @@ module UC3S3
       )
       resp = @s3_client.list_objects_v2({
         bucket: @report_bucket,
-        prefix: "workflow/#{UC3::UC3Client.stack_name}/#{path}"
+        prefix: "#{self.workflow_path}/#{path}"
       })
       resp.contents.each do |s3obj|
+        path = s3obj.key.gsub(%r{^#{self.workflow_path}/}, '')
+        dir = path.split('/')[0]
+        file = path.split('/')[1..].join('/')
         row = {
-          path: s3obj.key,
+          dir: dir,
+          file: file,
           state: 'TBD',
           download: {
             href: "/ops/s3-reports/retrieve?report=#{URI.encode_www_form_component(s3obj.key)}",
