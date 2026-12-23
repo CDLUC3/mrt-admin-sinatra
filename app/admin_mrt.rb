@@ -6,24 +6,34 @@ require 'sinatra/contrib'
 require_relative 'admin_common'
 require_relative 'lib/routes/home'
 require_relative 'lib/routes/code'
+require_relative 'lib/routes/collection_creation'
+require_relative 'lib/routes/config'
+require_relative 'lib/routes/delete_lists'
 require_relative 'lib/routes/resources'
 require_relative 'lib/routes/services'
 require_relative 'lib/routes/query'
 require_relative 'lib/routes/ldap'
 require_relative 'lib/routes/mrtzk'
-require_relative 'lib/routes/config'
 require_relative 'lib/routes/metrics'
 require_relative 'lib/routes/opensearch'
+require_relative 'lib/routes/reports'
+# require_relative 'lib/routes/s3versioned'
+require_relative 'lib/routes/workflows'
 
 set :bind, '0.0.0.0'
 
 include Sinatra::UC3HomeRoutes
 include Sinatra::UC3CodeRoutes
+include Sinatra::UC3CollectionCreationRoutes
+include Sinatra::UC3DeleteListsRoutes
 include Sinatra::UC3ResourcesRoutes
 include Sinatra::UC3ServicesRoutes
 include Sinatra::UC3QueryRoutes
 include Sinatra::UC3LdapRoutes
 include Sinatra::UC3S3Routes
+include Sinatra::UC3S3ReportRoutes
+# include Sinatra::UC3S3VersionedRoutes
+include Sinatra::UC3S3WorkflowRoutes
 
 Sinatra::UC3HomeRoutes.load_menu_file('app/config/mrt/menu.yml')
 AdminUI::Context.css = '/mrt/custom.css'
