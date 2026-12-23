@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
 require 'sinatra/base'
-require 'net/http'
-require 'net/http/post/multipart'
 require 'benchmark'
 require 'aws-sdk-servicediscovery'
 require_relative '../ui/context'
+require_relative '../url_util'
 
 # custom sinatra routes
 module Sinatra
@@ -119,61 +118,61 @@ module Sinatra
     def self.registered(app)
       app.get '/json/ui/state' do
         resp = ui_hosts.map do |host|
-          get_url_json("#{host}/state.json")
+          UC3UrlUtil.get_url_json("#{host}/state.json")
         end
-        resp = get_url_json("#{ui_host}/state.json") if resp.empty?
+        resp = UC3UrlUtil.get_url_json("#{ui_host}/state.json") if resp.empty?
         resp.to_json
       end
 
       app.get '/json/ui/audit-replic' do
         resp = ui_hosts.map do |host|
-          get_url_json("#{host}/state-audit-replic.json")
+          UC3UrlUtil.get_url_json("#{host}/state-audit-replic.json")
         end
-        resp = get_url_json("#{ui_host}/state-audit-replic.json") if resp.empty?
+        resp = UC3UrlUtil.get_url_json("#{ui_host}/state-audit-replic.json") if resp.empty?
         resp.to_json
       end
 
       app.get '/json/ingest/state' do
         resp = ingest_hosts.map do |host|
-          get_url_json("#{host}/state?t=json")
+          UC3UrlUtil.get_url_json("#{host}/state?t=json")
         end
-        resp = get_url_json("#{ingest_host}/state?t=json") if resp.empty?
+        resp = UC3UrlUtil.get_url_json("#{ingest_host}/state?t=json") if resp.empty?
         resp.to_json
       end
 
       app.get '/json/ingest/tag' do
-        get_url("#{ingest_host}/#{BUILD_TAG_ENDPOINT}")
+        UC3UrlUtil.get_url("#{ingest_host}/#{BUILD_TAG_ENDPOINT}")
       end
 
       app.get '/json/store/state' do
         resp = store_hosts.map do |host|
-          get_url_json("#{host}/state?t=json")
+          UC3UrlUtil.get_url_json("#{host}/state?t=json")
         end
-        resp = get_url_json("#{store_host}/state?t=json") if resp.empty?
+        resp = UC3UrlUtil.get_url_json("#{store_host}/state?t=json") if resp.empty?
         resp.to_json
       end
 
       app.get '/json/store/jsonstatus' do
-        get_url("#{store_host}/jsonstatus")
+        UC3UrlUtil.get_url("#{store_host}/jsonstatus")
       end
 
       app.get '/json/store/tag' do
-        get_url("#{store_host}/#{BUILD_TAG_ENDPOINT}")
+        UC3UrlUtil.get_url("#{store_host}/#{BUILD_TAG_ENDPOINT}")
       end
 
       app.get '/json/store/nodes' do
-        get_url("#{store_host}/jsonstatus")
+        UC3UrlUtil.get_url("#{store_host}/jsonstatus")
       end
 
       app.get '/json/store/hostname' do
-        get_url("#{store_host}/hostname")
+        UC3UrlUtil.get_url("#{store_host}/hostname")
       end
 
       app.get '/json/inventory/state' do
         resp = inventory_hosts.map do |host|
-          get_url_json("#{host}/state?t=json")
+          UC3UrlUtil.get_url_json("#{host}/state?t=json")
         end
-        resp = get_url_json("#{inventory_host}/state?t=json") if resp.empty?
+        resp = UC3UrlUtil.get_url_json("#{inventory_host}/state?t=json") if resp.empty?
         resp.to_json
       end
 
@@ -181,12 +180,12 @@ module Sinatra
         resp = java_service_send_stop_start('inventory', START_ENDPOINT)
         if resp.empty?
           inventory_hosts.each do |host|
-            resp << post_url("#{host}/#{START_ENDPOINT}")
+            resp << UC3UrlUtil.post_url("#{host}/#{START_ENDPOINT}")
           rescue StandardError => e
             logger.error("Error sending start to inventory host #{host}: #{e}")
           end
         end
-        return post_url("#{inventory_host}/#{START_ENDPOINT}") if resp.empty?
+        return UC3UrlUtil.post_url("#{inventory_host}/#{START_ENDPOINT}") if resp.empty?
 
         resp.to_json
       end
@@ -195,50 +194,50 @@ module Sinatra
         resp = java_service_send_stop_start('inventory', STOP_ENDPOINT)
         if resp.empty?
           inventory_hosts.each do |host|
-            resp << post_url("#{host}/#{STOP_ENDPOINT}")
+            resp << UC3UrlUtil.post_url("#{host}/#{STOP_ENDPOINT}")
           rescue StandardError => e
             logger.error("Error sending stop to inventory host #{host}: #{e}")
           end
         end
-        return post_url("#{inventory_host}/#{STOP_ENDPOINT}") if resp.empty?
+        return UC3UrlUtil.post_url("#{inventory_host}/#{STOP_ENDPOINT}") if resp.empty?
 
         resp.to_json
       end
 
       app.post '/json/inventory/admin-init' do
-        post_url("#{inventory_host}/admin/init")
+        UC3UrlUtil.post_url("#{inventory_host}/admin/init")
       end
 
       app.get '/json/inventory/tag' do
-        get_url("#{inventory_host}/#{BUILD_TAG_ENDPOINT}")
+        UC3UrlUtil.get_url("#{inventory_host}/#{BUILD_TAG_ENDPOINT}")
       end
 
       app.get '/json/audit/state' do
         resp = audit_hosts.map do |host|
-          get_url_json("#{host}/state?t=json")
+          UC3UrlUtil.get_url_json("#{host}/state?t=json")
         end
-        resp = get_url_json("#{audit_host}/state?t=json") if resp.empty?
+        resp = UC3UrlUtil.get_url_json("#{audit_host}/state?t=json") if resp.empty?
         resp.to_json
       end
 
       app.get '/json/audit/tag' do
-        get_url("#{audit_host}/#{BUILD_TAG_ENDPOINT}")
+        UC3UrlUtil.get_url("#{audit_host}/#{BUILD_TAG_ENDPOINT}")
       end
 
       app.get '/json/audit/nodes' do
-        get_url("#{audit_host}/jsonstatus")
+        UC3UrlUtil.get_url("#{audit_host}/jsonstatus")
       end
 
       app.post '/json/audit/start' do
         resp = java_service_send_stop_start('audit', START_ENDPOINT)
         if resp.empty?
           audit_hosts.each do |host|
-            resp << post_url("#{host}/#{START_ENDPOINT}")
+            resp << UC3UrlUtil.post_url("#{host}/#{START_ENDPOINT}")
           rescue StandardError => e
             logger.error("Error sending start to audit host #{host}: #{e}")
           end
         end
-        return post_url("#{audit_host}/#{START_ENDPOINT}") if resp.empty?
+        return UC3UrlUtil.post_url("#{audit_host}/#{START_ENDPOINT}") if resp.empty?
 
         resp.to_json
       end
@@ -247,12 +246,12 @@ module Sinatra
         resp = java_service_send_stop_start('audit', STOP_ENDPOINT)
         if resp.empty?
           audit_hosts.each do |host|
-            resp << post_url("#{host}/#{STOP_ENDPOINT}")
+            resp << UC3UrlUtil.post_url("#{host}/#{STOP_ENDPOINT}")
           rescue StandardError => e
             logger.error("Error sending stop to audit host #{host}: #{e}")
           end
         end
-        return post_url("#{audit_host}/#{STOP_ENDPOINT}") if resp.empty?
+        return UC3UrlUtil.post_url("#{audit_host}/#{STOP_ENDPOINT}") if resp.empty?
 
         resp.to_json
       end
@@ -260,26 +259,26 @@ module Sinatra
       app.get '/json/replic/state' do
         # Per David, replic uses status instead of state
         resp = replic_hosts.map do |host|
-          get_url_json("#{host}/status?t=json")
+          UC3UrlUtil.get_url_json("#{host}/status?t=json")
         end
-        resp = get_url_json("#{replic_host}/status?t=json") if resp.empty?
+        resp = UC3UrlUtil.get_url_json("#{replic_host}/status?t=json") if resp.empty?
         resp.to_json
       end
 
       app.get '/json/replic/tag' do
-        get_url("#{replic_host}/#{BUILD_TAG_ENDPOINT}")
+        UC3UrlUtil.get_url("#{replic_host}/#{BUILD_TAG_ENDPOINT}")
       end
 
       app.post '/json/replic/start' do
         resp = java_service_send_stop_start('replic', START_ENDPOINT)
         if resp.empty?
           replic_hosts.each do |host|
-            resp << post_url("#{host}/#{START_ENDPOINT}")
+            resp << UC3UrlUtil.post_url("#{host}/#{START_ENDPOINT}")
           rescue StandardError => e
             logger.error("Error sending start to replic host #{host}: #{e}")
           end
         end
-        return post_url("#{replic_host}/#{START_ENDPOINT}") if resp.empty?
+        return UC3UrlUtil.post_url("#{replic_host}/#{START_ENDPOINT}") if resp.empty?
 
         resp.to_json
       end
@@ -288,44 +287,34 @@ module Sinatra
         resp = java_service_send_stop_start('replic', 'service/pause?t=json')
         if resp.empty?
           replic_hosts.each do |host|
-            resp << post_url("#{host}/service/pause?t=json")
+            resp << UC3UrlUtil.post_url("#{host}/service/pause?t=json")
           rescue StandardError => e
             logger.error("Error sending pause to replic host #{host}: #{e}")
           end
         end
-        return post_url("#{replic_host}/service/pause?t=json") if resp.empty?
+        return UC3UrlUtil.post_url("#{replic_host}/service/pause?t=json") if resp.empty?
 
         resp.to_json
       end
 
       app.get '/json/replic/nodes' do
-        get_url("#{replic_host}/jsonstatus")
+        UC3UrlUtil.get_url("#{replic_host}/jsonstatus")
       end
 
       app.get '/json/access/state' do
         resp = access_hosts.map do |host|
-          get_url_json("#{host}/state?t=json")
+          UC3UrlUtil.get_url_json("#{host}/state?t=json")
         end
-        resp = get_url_json("#{access_host}/state?t=json") if resp.empty?
+        resp = UC3UrlUtil.get_url_json("#{access_host}/state?t=json") if resp.empty?
         resp.to_json
       end
 
       app.get '/json/access/tag' do
-        get_url("#{access_host}/#{BUILD_TAG_ENDPOINT}")
+        UC3UrlUtil.get_url("#{access_host}/#{BUILD_TAG_ENDPOINT}")
       end
 
       app.get '/json/access/nodes' do
-        get_url("#{access_host}/jsonstatus")
-      end
-
-      app.post '/stack-init' do
-        content_type :json
-        stack_init.to_json
-      end
-
-      app.post '/collections-init' do
-        content_type :json
-        collections_init.to_json
+        UC3UrlUtil.get_url("#{access_host}/jsonstatus")
       end
 
       app.get '/ops/inventory/rebuild-commands' do
@@ -361,11 +350,11 @@ module Sinatra
         }
 
         deleteurl = "#{inventory_host}/object/#{CGI.escape(ark)}"
-        resp = delete_url_resp(deleteurl)
+        resp = UC3UrlUtil.delete_url_resp(deleteurl)
         if resp.code.to_i == 200
           addurl = "#{inventory_host}/add"
           begin
-            resp = post_url_multipart(addurl, data)
+            resp = UC3UrlUtil.post_url_multipart(addurl, data)
             if resp.code.to_i == 200
               url = "/queries/repository/object-ark?ark=#{CGI.escape(ark)}"
               {
@@ -409,7 +398,7 @@ module Sinatra
 
           deleteurl = "#{replic_host}/delete/#{nodenumber}/#{CGI.escape(ark)}"
           logger.info(deleteurl)
-          dresp = delete_url_resp(deleteurl)
+          dresp = UC3UrlUtil.delete_url_resp(deleteurl)
           if dresp.code.to_i == 200
             success += 1
           else
@@ -432,7 +421,7 @@ module Sinatra
         end
 
         url = manifest_url(nodenum, ark)
-        get_url(url, ctype: :xml)
+        UC3UrlUtil.get_url(url, ctype: :xml)
       end
 
       app.get '/ops/storage/manifest-yaml' do
@@ -445,7 +434,7 @@ module Sinatra
           )
         end
 
-        data = get_url_body(manifest_url(nodenum, ark))
+        data = UC3UrlUtil.get_url_body(manifest_url(nodenum, ark))
         content_type :yaml
         ManifestToYaml.new.load_xml(data)
       end
@@ -474,15 +463,15 @@ module Sinatra
         end
 
         url = "#{store_host}/ingestlink/#{nodenum}/#{CGI.escape(ark)}/#{ver}?presign=#{presign}"
-        get_url(url, ctype: :text)
+        UC3UrlUtil.get_url(url, ctype: :text)
       end
 
       app.post '/ops/storage/scans/cancel-all-scans' do
-        post_url("#{replic_host}/scan/allow/false?t=json")
+        UC3UrlUtil.post_url("#{replic_host}/scan/allow/false?t=json")
       end
 
       app.post '/ops/storage/scans/allow-all' do
-        post_url("#{replic_host}/scan/allow/true?t=json")
+        UC3UrlUtil.post_url("#{replic_host}/scan/allow/true?t=json")
       end
 
       app.post '/ops/storage/scans/start' do
@@ -490,26 +479,26 @@ module Sinatra
         keylist = request.params.fetch('keylist', '')
         url = "#{replic_host}/scan/start/#{node}?t=json"
         url += "&keylist=#{keylist}" unless keylist.empty?
-        post_url_message(url, message: 'Scan Started')
+        UC3UrlUtil.post_url_message(url, message: 'Scan Started')
       end
 
       app.post '/ops/storage/scans/resume' do
-        post_url_message("#{replic_host}/scan/restart/#{request.params.fetch('inv_scan_id', 'na')}?t=json",
+        UC3UrlUtil.post_url_message("#{replic_host}/scan/restart/#{request.params.fetch('inv_scan_id', 'na')}?t=json",
           message: 'Scan Restarted')
       end
 
       app.post '/ops/storage/scans/cancel' do
-        post_url_message("#{replic_host}/scan/cancel/#{request.params.fetch('inv_scan_id', 'na')}?t=json",
+        UC3UrlUtil.post_url_message("#{replic_host}/scan/cancel/#{request.params.fetch('inv_scan_id', 'na')}?t=json",
           message: 'Scan Cancelled')
       end
 
       app.post '/ops/storage/scans/delete' do
-        delete_url_message("#{replic_host}/scandelete/#{request.params.fetch('maint_id', 0)}?t=json",
+        UC3UrlUtil.delete_url_message("#{replic_host}/scandelete/#{request.params.fetch('maint_id', 0)}?t=json",
           message: 'Scan Item Removed from Cloud Storage')
       end
 
       app.post '/ops/storage/scans/batch-delete' do
-        delete_url_message("#{replic_host}/scandelete-list/#{request.params.fetch('node_number', 0)}?t=json",
+        UC3UrlUtil.delete_url_message("#{replic_host}/scandelete-list/#{request.params.fetch('node_number', 0)}?t=json",
           message: 'Scan Delete Batch Initiated')
       end
 
@@ -556,7 +545,7 @@ module Sinatra
                        ''
                      end
 
-        nodes = ::JSON.parse(get_url_body("#{store_host}/jsonstatus"))
+        nodes = ::JSON.parse(UC3UrlUtil.get_url_body("#{store_host}/jsonstatus"))
         nodes.fetch('NodesStatus', []).each do |node|
           row = {
             node_number: node.fetch('node', ''),
@@ -660,28 +649,6 @@ module Sinatra
         benchmark_fixity_data(request, '/ops/storage/benchmark-fixity-nodes').to_json
       end
 
-      app.post '/test/load/data' do
-        test_data_dir = "#{UC3::FileSystemClient::ROOTDIR}/ingest/test-data"
-        `mkdir -p #{test_data_dir}`
-        sample_data = 'https://raw.githubusercontent.com/CDLUC3/mrt-doc/refs/heads/main/sampleFiles/'
-        %w[merritt_demo cdl_dryaddev escholarship terry_test].each do |mnemonic|
-          [
-            { type: 'container-batch-manifest', file: 'sampleBatchOfContainers.checkm' },
-            { type: 'object-manifest', file: 'sampleBatchOfFiles.checkm' },
-            { type: 'batch-manifest', file: 'sampleBatchOfManifests.checkm' },
-            { type: 'container', file: 'jazzbears.zip' },
-            { type: 'file', file: 'bigHunt2.jpg' }
-          ].each do |subm|
-            file = "#{test_data_dir}/#{subm[:file]}"
-            url = "#{sample_data}/#{subm[:file]}"
-            `curl -L -o #{file} #{url} 2>/dev/null` unless File.exist?(file)
-            load_test_file_to_merritt(file, subm[:type], mnemonic)
-            sleep 5
-          end
-        end
-        redirect '/ops/zk/ingest/jobs-by-collection'
-      end
-
       app.get '/ops/monitoring/service-status' do
         states = []
 
@@ -775,7 +742,7 @@ module Sinatra
       tendpoint = endpoint.dup
       tendpoint = endpoint.gsub('stop', 'pause') if endpoint =~ /stop/ && service == 'replic'
       service_urls(service).map do |url|
-        ::JSON.parse(post_url("#{url}/#{tendpoint}"))
+        ::JSON.parse(UC3UrlUtil.post_url("#{url}/#{tendpoint}"))
       end
     rescue StandardError => e
       logger.error("Error sending #{endpoint} to #{service} instances: #{e}")
@@ -851,7 +818,7 @@ module Sinatra
 
     def monitor_service_status(service, checkname, url, read_timeout: MONITOR_READ_TIMEOUT,
       open_timeout: MONITOR_OPEN_TIMEOUT)
-      resp = get_url_timing(url, read_timeout: read_timeout, open_timeout: open_timeout)
+      resp = UC3UrlUtil.get_url_timing(url, read_timeout: read_timeout, open_timeout: open_timeout)
       state = 'SKIP'
       if service == :proxy
         resp[:message] = resp[:body]
@@ -994,8 +961,10 @@ module Sinatra
         begin
           chksize = 0
           timing = Benchmark.realtime do
-            results_data[:presigned_url] = get_presign_url(URI.parse(node_data[:access_url]))
-            chksize = get_url_body(results_data[:presigned_url]).length unless results_data[:presigned_url].empty?
+            results_data[:presigned_url] = UC3UrlUtil.get_presign_url(URI.parse(node_data[:access_url]))
+            unless results_data[:presigned_url].empty?
+              chksize = UC3UrlUtil.get_url_body(results_data[:presigned_url]).length
+            end
           end
 
           results_data[:retrieval_time_sec] = timing
@@ -1022,7 +991,7 @@ module Sinatra
         begin
           chksize = 0
           timing = Benchmark.realtime do
-            json = post_url_json(node_data[:audit_url], read_timeout: 300)
+            json = UC3UrlUtil.post_url_json(node_data[:audit_url], read_timeout: 300)
             entry = json.fetch('items:fixityEntriesState', {})
               .fetch('items:entries', {})
               .fetch('items:fixityMRTEntry', {})
@@ -1194,293 +1163,6 @@ module Sinatra
 
     def manifest_url(node_number, ark)
       "#{access_host}/manifest/#{node_number}/#{CGI.escape(ark)}"
-    end
-
-    def stack_init
-      UC3::FileSystemClient.client.cleanup_ingest_folders
-      resp = []
-      r = post_url("#{inventory_host}/admin/init")
-      begin
-        resp << ::JSON.parse(r)
-      rescue StandardError => e
-        resp << { action: 'Inventory Init', error: e.to_s }
-      end
-      collections_init.each do |r|
-        resp << r
-      end
-
-      qc = UC3Query::QueryClient.client
-      if !qc.nil? && qc.enabled
-        begin
-          if qc.run_query('/init/check-nodes').empty?
-            qc.query_update('/init/create-nodes', purpose: 'Add Test Storage Nodes')
-            resp << { action: 'Add test storage nodes', result: 'success' }
-          else
-            resp << { action: 'Add test storage nodes', result: 'skipped - already exists' }
-          end
-
-          if qc.run_query('/init/check-node-counts').empty?
-            qc.query_update('/init/create-node-counts', purpose: 'Add Test Storage Node Counts')
-            resp << { action: 'Add test storage node counts', result: 'success' }
-          else
-            resp << { action: 'Add test storage node counts', result: 'skipped - already exists' }
-          end
-        rescue StandardError => e
-          resp << { action: 'Add test storage node and node counts', error: e.to_s }
-        end
-      end
-      resp
-    end
-
-    def collections_init
-      resp = []
-      [
-        { ark: 'ark:/13030/m5rn35s8', name: 'Merritt Demo', mnemonic: 'merritt_demo', public: true },
-        { ark: 'ark:/13030/m5qv8jks', name: 'cdl_dryaddev', mnemonic: 'cdl_dryaddev', public: true },
-        { ark: 'ark:/13030/m5154f09', name: 'escholarship', mnemonic: 'escholarship', public: true },
-        { ark: 'ark:/13030/99999999', name: 'Terry Test', mnemonic: 'terry_test', public: true }
-      ].each do |c|
-        r = UC3S3::ConfigObjectsClient.client.add_collection(
-          c[:ark], c[:name], c[:mnemonic], public: c.fetch(:public, false)
-        )
-        begin
-          resp << ::JSON.parse(r.body)
-        rescue StandardError => e
-          resp << { action: "Create Collection #{c[:name]}", error: e.to_s }
-        end
-        begin
-          params = {}
-          params['ark'] = c[:ark]
-          r = UC3Query::QueryClient.client.query_update(
-            '/init/create-collection-nodes',
-            params,
-            purpose: "Create Storage Nodes for Collection #{c[:ark]}"
-          )
-          resp << r
-        rescue StandardError => e
-          resp << { action: "Create Storage Nodes for Collection #{c[:name]}", error: e.to_s }
-        end
-      end
-      resp
-    end
-
-    def get_url_body(url)
-      uri = URI.parse(url)
-      response = Net::HTTP.get_response(uri)
-      response.body
-    end
-
-    def get_presign_url(url)
-      uri = URI.parse(url)
-      response = Net::HTTP.get_response(uri)
-      json = ::JSON.parse(response.body)
-      json.fetch('url', '')
-    end
-
-    def get_url(url, ctype: :json)
-      uri = URI.parse(url)
-      response = Net::HTTP.get_response(uri)
-      data = response.body
-      content_type ctype
-      data
-    rescue StandardError => e
-      content_type :json
-      { uri: uri, error: e.to_s }.to_json
-    end
-
-    def get_url_json(url)
-      body = get_url(url)
-      ::JSON.parse(body)
-    rescue StandardError => e
-      { uri: url, error: e.to_s }
-    end
-
-    # this method may be over-customized for EZID.  Consider refactoring.
-    def post_url_body(url, body: nil, user: nil, password: nil)
-      logger.info("URI: #{url}, body: #{body}, user: #{user}, password: #{'****' if password}")
-      uri = URI.parse(url)
-      req = Net::HTTP::Post.new(uri)
-      if user && password
-        req.basic_auth(user, password)
-        # token = Base64.strict_encode64("#{user}:#{password}")
-        # req['Authorization'] = "Basic #{token}"
-      end
-      req['Content-Type'] = 'text/plain; charset=UTF-8'
-      req['Accept'] = 'text/plain'
-
-      req.body = body
-
-      response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
-        http.request(req)
-      end
-      response.body
-    end
-
-    def post_url(url, body: nil, user: nil, password: nil)
-      json = post_url_body(url, body: body, user: user, password: password)
-      content_type :json
-      json
-    rescue StandardError => e
-      content_type :json
-      { uri: uri, error: e.to_s }.to_json
-    end
-
-    def get_url_timing(url, read_timeout: MONITOR_READ_TIMEOUT, open_timeout: MONITOR_OPEN_TIMEOUT)
-      status = {
-        message: '',
-        error: '',
-        code: 0,
-        body: {}
-      }
-      timing = Benchmark.realtime do
-        uri = URI.parse(url)
-        req = Net::HTTP::Get.new(uri)
-
-        response = Net::HTTP.start(
-          uri.hostname, uri.port,
-          use_ssl: uri.scheme == 'https',
-          read_timeout: read_timeout,
-          open_timeout: open_timeout
-        ) do |http|
-          http.request(req)
-        end
-        status[:code] = response.code.to_i
-        status[:message] = response.message
-        begin
-          status[:body] = ::JSON.parse(response.body)
-        rescue StandardError => e
-          status[:error] = e.to_s
-        end
-      rescue StandardError => e
-        status[:error] = e.to_s
-      end
-      status[:error] = 'Timeout' if status[:code].zero?
-      status[:timing] = timing
-      status
-    end
-
-    def post_url_json(url, read_timeout: 120)
-      uri = URI.parse(url)
-      req = Net::HTTP::Post.new(uri)
-
-      response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
-        http.read_timeout = read_timeout
-        http.request(req)
-      end
-      ::JSON.parse(response.body)
-    end
-
-    def post_url_message(url, body: nil, user: nil, password: nil, message: '')
-      jsonbody = post_url_body(url, body: body, user: user, password: password)
-      json = ::JSON.parse(jsonbody)
-      json['message'] = message unless message.empty?
-      json.to_json
-    end
-
-    def delete_url_resp(url, body: nil, read_timeout: 180, open_timeout: 20)
-      uri = URI.parse(url)
-      logger.info("Delete URI: #{url}, body: #{body}")
-      req = Net::HTTP::Delete.new(uri)
-      req['Content-Type'] = '*/*'
-      # req['Accept'] = 'text/plain'
-      req.body = body
-
-      Net::HTTP.start(
-        uri.hostname, uri.port,
-        read_timeout: read_timeout,
-        open_timeout: open_timeout,
-        use_ssl: uri.scheme == 'https'
-      ) do |http|
-        http.request(req)
-      end
-    end
-
-    def delete_url_message(url, body: nil, message: '')
-      resp = delete_url_resp(url, body: body)
-      json = ::JSON.parse(resp.body)
-      json['message'] = message unless message.empty?
-      json.to_json
-    end
-
-    def post_url_multipart(url, params)
-      logger.info("Multipart POST #{url} with #{params.inspect}")
-      uri = URI.parse(url)
-      req = Net::HTTP::Post::Multipart.new(uri, params)
-      Net::HTTP.start(
-        uri.hostname,
-        uri.port,
-        read_timeout: 300
-      ) do |http|
-        http.request(req)
-      end
-    end
-
-    def delete_object(ark, nodenum = '')
-      raise 'Delete Not allowed' if UC3Query::QueryResolvers.object_delete_disabled?
-
-      steps = []
-      fail = false
-
-      return { message: 'An ark is required for delete_object' } if ark.empty?
-
-      if nodenum.empty?
-        urlparams = {}
-        urlparams['ark'] = ark
-        UC3Query::QueryClient.client.run_query('/queries/misc/primary_node', urlparams).each do |row|
-          nodenum = row['nodenum'].to_s
-        end
-      end
-
-      return { message: "A primary node number was not found for #{ark}" } if nodenum.empty?
-
-      arkenc = CGI.escape(ark)
-
-      delete_url = "#{replic_host}/deletesecondary/#{arkenc}?t=json"
-
-      if delete_url_resp(delete_url).code.to_i == 200
-        steps << 'Delete of replicated copies'
-      else
-        steps << 'FAIL: Delete of replicated copies'
-        fail = true
-      end
-
-      delete_url = "#{store_host}/content/#{nodenum}/#{arkenc}?t=json"
-
-      if delete_url_resp(delete_url).code.to_i == 200
-        steps << 'Delete of primary copy'
-      else
-        steps << 'FAIL: Delete of primary copy'
-        fail = true
-      end
-
-      delete_url = "#{inventory_host}/object/#{arkenc}?t=json"
-
-      if delete_url_resp(delete_url).code.to_i == 200
-        steps << 'Delete of inventory'
-      else
-        steps << 'FAIL: Delete of inventory'
-        fail = true
-      end
-
-      delete_url = "#{inventory_host}/primary/#{arkenc}?t=json"
-
-      if delete_url_resp(delete_url).code.to_i == 200
-        steps << 'Delete of local id'
-      else
-        steps << 'FAIL: Delete of localid'
-        fail = true
-      end
-
-      if fail
-        { message: "#{ark}: FAIL: (#{steps.join('; ')})" }
-      else
-        params = {}
-        params['ark'] = ark
-        UC3Query::QueryClient.client.query_update('/queries-update/log-delete', params)
-        { message: "#{ark}: SUCCESS: (#{steps.join('; ')})" }
-      end
-    rescue StandardError => e
-      { message: "Exception in delete_object for #{ark}: #{e}" }
     end
   end
 

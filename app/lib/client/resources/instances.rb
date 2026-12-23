@@ -89,50 +89,12 @@ module UC3Resources
             az: inst.placement.availability_zone,
             cssclass: "data #{inst.state.name}"
           }
-          instances[name][:data] = get_merritt_data(name, instances[name]) if service == 'mrt'
         end
       end
       instances.sort.each do |_key, value|
         table.add_row(AdminUI::Row.make_row(table.columns, value))
       end
       table
-    end
-
-    # this is cloned from services.rb...
-    def get_url_body(url)
-      uri = URI.parse(url)
-      response = Net::HTTP.get_response(uri)
-      response.body
-    rescue StandardError
-      ''
-    end
-
-    def get_url_json(url)
-      uri = URI.parse(url)
-      response = Net::HTTP.get_response(uri)
-      JSON.parse(response.body)
-    rescue StandardError
-      {}
-    end
-
-    def get_merritt_data(name, instance)
-      subservice = instance[:subservice]
-      case subservice
-      when 'ingest'
-        get_url_body("http://#{name}.cdlib.org:33121/static/build.content.txt")
-      when 'audit'
-        get_url_body("http://#{name}.cdlib.org:37001/static/build.content.txt")
-      when 'inventory'
-        get_url_body("http://#{name}.cdlib.org:36121/static/build.content.txt")
-      when 'replic'
-        get_url_body("http://#{name}.cdlib.org:38001/static/build.content.txt")
-      when 'store'
-        get_url_body("http://#{name}.cdlib.org:35121/static/build.content.txt")
-      when 'access'
-        get_url_body("http://#{name}.cdlib.org:35121/static/build.content.txt")
-      when 'ui'
-        get_url_json("http://#{name}.cdlib.org:26181/state.json").fetch('version', '')
-      end
     end
   end
 end

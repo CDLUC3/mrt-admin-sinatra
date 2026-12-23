@@ -4,6 +4,7 @@ require 'aws-sdk-s3'
 require 'json-schema'
 require_relative '../uc3_client'
 require_relative 'config_objects'
+require_relative '../url_util'
 
 # Scope custom code for UC3 to distinguish from 3rd party classes
 module UC3S3
@@ -127,7 +128,7 @@ module UC3S3
     def do_mint(url, body)
       raise 'Minting not supported' unless @ezidconf.fetch(:supported, true)
 
-      r = post_url_body(
+      r = UC3UrlUtil.post_url_body(
         url,
         body: body.join("\n"),
         user: @ezidconf.fetch(:user, nil),
@@ -178,21 +179,21 @@ module UC3S3
 
     def add_collection(ark, name, mnemonic, public: false)
       vis = public ? 'public' : 'private'
-      post_url_multipart(
+      UC3UrlUtil.post_url_multipart(
         "#{inventory_host}/admin/collection/#{vis}",
         { adminid: ark, name: name, mnemonic: mnemonic }
       )
     end
 
     def add_owner(ark, name, sla_ark)
-      post_url_multipart(
+      UC3UrlUtil.post_url_multipart(
         "#{inventory_host}/admin/owner",
         { adminid: ark, name: name, slaid: sla_ark }
       )
     end
 
     def add_sla(ark, name, mnemonic)
-      post_url_multipart(
+      UC3UrlUtil.post_url_multipart(
         "#{inventory_host}/admin/sla",
         { adminid: ark, name: name, mnemonic: mnemonic }
       )

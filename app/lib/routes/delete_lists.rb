@@ -2,11 +2,80 @@
 
 require 'sinatra/base'
 require_relative '../client/s3/config_objects'
+require_relative '../url_util'
 
 # custom sinatra routes
 module Sinatra
   # client specific routes
   module UC3DeleteListsRoutes
+    def delete_object(ark, nodenum = '')
+      raise 'Delete Not allowed' if UC3Query::QueryResolvers.object_delete_disabled?
+
+      steps = []
+      fail = false
+
+      return { message: 'An ark is required for delete_object' } if ark.empty?
+
+      if nodenum.empty?
+        urlparams = {}
+        urlparams['ark'] = ark
+        UC3Query::QueryClient.client.run_query('/queries/misc/primary_node', urlparams).each do |row|
+          nodenum = row['nodenum'].to_s
+        end
+      end
+
+      return { message: "A primary node number was not found for #{ark}" } if nodenum.empty?
+
+      arkenc = CGI.escape(ark)
+
+      delete_url = "#{replic_host}/deletesecondary/#{arkenc}?t=json"
+
+      if UC3UrlUtil.delete_url_resp(delete_url).code.to_i == 200
+        steps << 'Delete of replicated copies'
+      else
+        steps << 'FAIL: Delete of replicated copies'
+        fail = true
+      end
+
+      delete_url = "#{store_host}/content/#{nodenum}/#{arkenc}?t=json"
+
+      if UC3UrlUtil.delete_url_resp(delete_url).code.to_i == 200
+        steps << 'Delete of primary copy'
+      else
+        steps << 'FAIL: Delete of primary copy'
+        fail = true
+      end
+
+      delete_url = "#{inventory_host}/object/#{arkenc}?t=json"
+
+      if UC3UrlUtil.delete_url_resp(delete_url).code.to_i == 200
+        steps << 'Delete of inventory'
+      else
+        steps << 'FAIL: Delete of inventory'
+        fail = true
+      end
+
+      delete_url = "#{inventory_host}/primary/#{arkenc}?t=json"
+
+      if UC3UrlUtil.delete_url_resp(delete_url).code.to_i == 200
+        steps << 'Delete of local id'
+      else
+        steps << 'FAIL: Delete of localid'
+        fail = true
+      end
+
+      if fail
+        { message: "#{ark}: FAIL: (#{steps.join('; ')})" }
+      else
+        params = {}
+        params['ark'] = ark
+        UC3Query::QueryClient.client.query_update('/queries-update/log-delete', params)
+        { message: "#{ark}: SUCCESS: (#{steps.join('; ')})" }
+      end
+    rescue StandardError => e
+      { message: "Exception in delete_object for #{ark}: #{e}" }
+    end
+
     def self.registered(app)
       app.post '/ops/inventory/delete' do
         raise 'Delete Not allowed' if UC3Query::QueryResolvers.object_delete_disabled?

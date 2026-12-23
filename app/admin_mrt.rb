@@ -17,11 +17,13 @@ require_relative 'lib/routes/mrtzk'
 require_relative 'lib/routes/metrics'
 require_relative 'lib/routes/opensearch'
 require_relative 'lib/routes/reports'
+require_relative 'lib/routes/stack_init'
 # require_relative 'lib/routes/s3versioned'
 require_relative 'lib/routes/workflows'
 
 set :bind, '0.0.0.0'
 
+include Sinatra::StackInitRoutes
 include Sinatra::UC3HomeRoutes
 include Sinatra::UC3CodeRoutes
 include Sinatra::UC3CollectionCreationRoutes
